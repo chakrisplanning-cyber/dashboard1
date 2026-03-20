@@ -13,11 +13,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Sarabun', sans-serif; }
-        .purple-gradient { background: linear-gradient(135deg, #9D4EDD 0%, #7B2CBF 100%); }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #ddd; border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #ccc; }
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
     </style>
 </head>
 <body class="bg-[#F8FAFC] text-slate-800 pb-12">
@@ -31,19 +39,29 @@
                 </div>
                 <div>
                     <h1 class="text-lg md:text-xl font-extrabold tracking-tight">PEA WBS Tracker</h1>
-                    <p class="text-[10px] md:text-xs text-purple-200">LIVE ระบบติดตามสถานะโครงการ</p>
+                    <p class="text-[10px] md:text-xs text-purple-200 uppercase tracking-widest">WBS & SAP Monitoring System</p>
                 </div>
             </div>
-            <button onclick="fetchData()" class="p-3 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/10">
-                <i data-lucide="refresh-cw" id="refresh-icon" class="w-5 h-5"></i>
-            </button>
+            <div class="flex items-center gap-2">
+                <div id="status-tag" class="hidden md:flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-[10px] font-bold border border-white/20">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                    เชื่อมต่อข้อมูลแล้ว
+                </div>
+                <button onclick="fetchData()" class="p-3 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/10">
+                    <i data-lucide="refresh-cw" id="refresh-icon" class="w-5 h-5"></i>
+                </button>
+            </div>
         </div>
     </nav>
 
     <main class="max-w-7xl mx-auto px-4 pt-8 space-y-8">
         <!-- KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="kpi-container">
-            <!-- Cards will be injected here -->
+            <!-- Loading States -->
+            <div class="h-32 bg-white rounded-[2rem] loading-shimmer"></div>
+            <div class="h-32 bg-white rounded-[2rem] loading-shimmer"></div>
+            <div class="h-32 bg-white rounded-[2rem] loading-shimmer"></div>
+            <div class="h-32 bg-white rounded-[2rem] loading-shimmer"></div>
         </div>
 
         <!-- Chart Section -->
@@ -51,11 +69,13 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h3 class="text-xl font-bold flex items-center gap-2 text-slate-800">
                     <i data-lucide="bar-chart-3" class="w-6 h-6 text-[#7B2CBF]"></i>
-                    สรุปผลงานราย กฟฟ.
+                    สรุปความคืบหน้ารายหน่วยงาน
                 </h3>
-                <select id="kff-filter" onchange="applyFilters()" class="bg-gray-50 text-sm font-bold py-2 px-4 rounded-xl border border-gray-200 outline-none cursor-pointer">
-                    <option value="ทั้งหมด">ทั้งหมด</option>
-                </select>
+                <div class="flex gap-2">
+                    <select id="kff-filter" onchange="applyFilters()" class="bg-gray-50 text-sm font-bold py-2 px-4 rounded-xl border border-gray-200 outline-none cursor-pointer focus:ring-2 focus:ring-purple-200">
+                        <option value="ทั้งหมด">ทั้งหมด</option>
+                    </select>
+                </div>
             </div>
             <div class="h-[400px] w-full relative">
                 <canvas id="mainChart"></canvas>
@@ -70,28 +90,28 @@
                         type="text" 
                         id="search-input"
                         oninput="applyFilters()"
-                        placeholder="ค้นหา WBS, ชื่องาน หรือสถานะ SAP..."
+                        placeholder="ค้นหา WBS, หน่วยงาน หรือสถานะ SAP..."
                         class="w-full pl-12 pr-4 py-3 bg-gray-50 rounded-2xl text-sm border-none focus:ring-2 focus:ring-purple-200 transition-all outline-none"
                     >
                     <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
                 </div>
-                <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
+                <div id="data-count" class="flex items-center gap-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50 px-4 py-2 rounded-xl">
                     <i data-lucide="database" class="w-4 h-4"></i>
-                    แสดงข้อมูลรายโครงการ
+                    กำลังโหลดข้อมูล...
                 </div>
             </div>
             
             <div class="overflow-x-auto custom-scrollbar">
-                <table class="w-full text-left">
+                <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-gray-50/50 text-gray-400 text-[11px] uppercase tracking-wider font-bold">
-                            <th class="px-8 py-5">WBS Number</th>
-                            <th class="px-8 py-5">หน่วยงาน (กฟฟ.)</th>
-                            <th class="px-8 py-5">ชื่อโครงการ</th>
-                            <th class="px-8 py-5 text-center">วงจร-กม. ที่กำหนด</th>
-                            <th class="px-8 py-5 text-center">วงจร-กม. ที่อนุมัติ</th>
-                            <th class="px-8 py-5 text-center">สถานะ SAP</th>
-                            <th class="px-8 py-5 text-center">สถานะวงจร</th>
+                            <th class="px-8 py-5 border-b border-gray-100">WBS Number</th>
+                            <th class="px-8 py-5 border-b border-gray-100">หน่วยงาน (กฟฟ.)</th>
+                            <th class="px-8 py-5 border-b border-gray-100">ชื่อโครงการ</th>
+                            <th class="px-8 py-5 text-center border-b border-gray-100">วงจร-กม. กำหนด</th>
+                            <th class="px-8 py-5 text-center border-b border-gray-100">วงจร-กม. อนุมัติ (Col M)</th>
+                            <th class="px-8 py-5 text-center border-b border-gray-100">สถานะ SAP</th>
+                            <th class="px-8 py-5 text-center border-b border-gray-100">สถานะงาน</th>
                         </tr>
                     </thead>
                     <tbody id="data-table-body" class="divide-y divide-gray-50">
@@ -100,14 +120,15 @@
                 </table>
             </div>
             <div id="no-data" class="hidden py-20 text-center text-gray-400 flex flex-col items-center">
-                <i data-lucide="search" class="w-12 h-12 mb-4 opacity-20"></i>
-                <p class="font-bold text-lg">ไม่พบข้อมูลที่ต้องการ</p>
+                <i data-lucide="inbox" class="w-12 h-12 mb-4 opacity-20"></i>
+                <p class="font-bold text-lg">ไม่พบข้อมูลในระบบ</p>
+                <p class="text-xs">ลองเปลี่ยนคำค้นหาหรือตรวจสอบไฟล์ต้นทาง</p>
             </div>
         </div>
     </main>
 
     <script>
-        // Configuration
+        // --- CONFIGURATION ---
         const SHEET_ID = '1zZHrzbhkNAjNcCWxyIuaiEznWv07g9Gf-4ZhyziMiBo';
         const SHEET_NAME = 'ใช้อันนี้';
         const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
@@ -116,51 +137,103 @@
         let filteredData = [];
         let myChart = null;
 
-        // Initialize Icons
         lucide.createIcons();
 
-        // Fetch Data
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let col = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const nextChar = text[i+1];
+
+                if (char === '"' && inQuotes && nextChar === '"') {
+                    col += '"';
+                    i++;
+                } else if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    row.push(col.trim());
+                    col = '';
+                } else if ((char === '\r' || char === '\n') && !inQuotes) {
+                    row.push(col.trim());
+                    if (row.length > 0) rows.push(row);
+                    row = [];
+                    col = '';
+                    if (char === '\r' && nextChar === '\n') i++;
+                } else {
+                    col += char;
+                }
+            }
+            if (col !== '' || row.length > 0) {
+                row.push(col.trim());
+                rows.push(row);
+            }
+            return rows;
+        }
+
         async function fetchData() {
             const refreshIcon = document.getElementById('refresh-icon');
             refreshIcon.classList.add('animate-spin');
             
             try {
                 const response = await fetch(CSV_URL);
+                if (!response.ok) throw new Error('Network response was not ok');
                 const text = await response.text();
                 
-                // Simple CSV Parser
-                const rows = text.split('\n').map(row => {
-                    const matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
-                    return matches ? matches.map(val => val.replace(/^"|"$/g, '').trim()) : [];
-                });
+                const rows = parseCSV(text);
+                if (rows.length < 2) throw new Error('Sheet is empty or invalid');
 
-                if (rows.length < 2) throw new Error('No data found');
+                const rawHeaders = rows[0];
+                const headers = rawHeaders.map(h => h.trim());
+                
+                // Helper to find column index
+                const findIdx = (names) => {
+                    return headers.findIndex(h => names.some(n => h === n || h.includes(n)));
+                };
 
-                const headers = rows[0];
-                allData = rows.slice(1).map((row, idx) => {
-                    const obj = {};
-                    headers.forEach((h, i) => obj[h] = row[i]);
-                    
-                    const defined = parseFloat((obj['วงจร-กม.ที่กำหนด'] || '0').replace(/,/g, '')) || 0;
-                    const approved = parseFloat((obj['วงจร-กม.ที่อนุมัติ'] || '0').replace(/,/g, '')) || 0;
-                    
+                const idxMap = {
+                    kff: findIdx(['กฟฟ.', 'หน่วยงาน']),
+                    wbs: findIdx(['หมายเลข WBS', 'WBS']),
+                    name: findIdx(['ชื่องาน', 'ชื่อโครงการ']),
+                    defined: findIdx(['วงจร-กม.ที่กำหนด', 'วงจร-กม. ที่กำหนด']),
+                    // กำหนดให้คอลัมน์ M เป็นตัวหลัก (Index 12) แต่ถ้าหาชื่อไม่เจอให้ใช้ Index 12 ไปเลย
+                    approved: 12, 
+                    sap: findIdx(['SAP', 'สถานะ SAP'])
+                };
+
+                allData = rows.slice(1).map((row, i) => {
+                    const getValue = (idx) => (idx !== -1 && row[idx]) ? row[idx] : '';
+                    const getFloat = (idx) => {
+                        const val = getValue(idx).toString().replace(/,/g, '');
+                        // ตรวจสอบว่ามีข้อมูลหรือไม่ ถ้าเป็นค่าว่างให้คืน 0
+                        return parseFloat(val) || 0;
+                    };
+
+                    const def = getFloat(idxMap.defined);
+                    const app = getFloat(idxMap.approved);
+
                     return {
-                        id: idx,
-                        kff: obj['กฟฟ.'] || '',
-                        circuitDefined: defined,
-                        circuitApproved: approved,
-                        wbs: obj['หมายเลข WBS'] || obj['WBS'] || 'N/A',
-                        workName: obj['ชื่องาน'] || 'ไม่ระบุชื่อโครงการ',
-                        sapStatus: obj['SAP'] || '-',
-                        status: (approved >= defined && defined > 0) ? 'อนุมัติครบ' : 'รอดำเนินการ'
+                        id: i,
+                        kff: getValue(idxMap.kff),
+                        wbs: getValue(idxMap.wbs) || 'N/A',
+                        workName: getValue(idxMap.name) || 'ไม่ระบุชื่อโครงการ',
+                        circuitDefined: def,
+                        circuitApproved: app,
+                        sapStatus: getValue(idxMap.sap) || '-',
+                        status: (app >= def && def > 0) ? 'อนุมัติครบ' : (app > 0 ? 'กำลังดำเนินการ' : 'รอดำเนินการ')
                     };
                 }).filter(item => item.kff !== '');
 
+                document.getElementById('status-tag').classList.remove('hidden');
                 populateFilter();
                 applyFilters();
             } catch (error) {
-                console.error('Error fetching data:', error);
-                alert('ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการแชร์ของ Google Sheet');
+                console.error('Fetch Error:', error);
+                const container = document.getElementById('kpi-container');
+                container.innerHTML = `<div class="col-span-full p-8 bg-red-50 text-red-600 rounded-2xl text-center font-bold">ไม่สามารถดึงข้อมูลได้: ${error.message}</div>`;
             } finally {
                 refreshIcon.classList.remove('animate-spin');
             }
@@ -169,8 +242,6 @@
         function populateFilter() {
             const filter = document.getElementById('kff-filter');
             const kffs = [...new Set(allData.map(d => d.kff))].sort();
-            
-            // Keep "ทั้งหมด" and add others
             filter.innerHTML = '<option value="ทั้งหมด">ทั้งหมด</option>';
             kffs.forEach(kff => {
                 const opt = document.createElement('option');
@@ -185,14 +256,18 @@
             const kffFilter = document.getElementById('kff-filter').value;
 
             filteredData = allData.filter(item => {
-                const matchSearch = (item.wbs + item.kff + item.workName + item.sapStatus).toLowerCase().includes(searchTerm);
+                const text = (item.wbs + item.kff + item.workName + item.sapStatus).toLowerCase();
+                const matchSearch = text.includes(searchTerm);
                 const matchKff = kffFilter === 'ทั้งหมด' || item.kff === kffFilter;
                 return matchSearch && matchKff;
             });
 
+            document.getElementById('data-count').innerHTML = `<i data-lucide="database" class="w-4 h-4"></i> ${filteredData.length} รายการ`;
+            
             updateKPIs();
             updateChart();
             renderTable();
+            lucide.createIcons();
         }
 
         function updateKPIs() {
@@ -206,9 +281,9 @@
             const container = document.getElementById('kpi-container');
             container.innerHTML = `
                 ${createStatCard('งานในระบบ', stats.total, 'รายการ', 'file-text', 'text-blue-600')}
-                ${createStatCard('วงจร-กม. ที่กำหนด', stats.defined.toLocaleString(), 'กม.', 'clock', 'text-purple-600')}
-                ${createStatCard('วงจร-กม. ที่อนุมัติ', stats.approved.toLocaleString(), 'กม.', 'check-circle-2', 'text-emerald-600')}
-                ${createStatCard('ความสำเร็จรวม', percent, '%', 'trending-up', 'text-orange-600', true)}
+                ${createStatCard('กำหนด (กม.)', stats.defined.toLocaleString(undefined, {minimumFractionDigits: 2}), 'KM', 'clock', 'text-purple-600')}
+                ${createStatCard('อนุมัติ (กม.)', stats.approved.toLocaleString(undefined, {minimumFractionDigits: 2}), 'KM', 'check-circle-2', 'text-emerald-600')}
+                ${createStatCard('ความสำเร็จ', percent, '%', 'trending-up', 'text-orange-600', true)}
             `;
             lucide.createIcons();
         }
@@ -217,16 +292,16 @@
             return `
                 <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
                     <div class="flex justify-between items-start mb-4">
-                        <div class="p-3 rounded-2xl bg-gray-50"><i data-lucide="${icon}" class="${colorClass}"></i></div>
+                        <div class="p-3 rounded-2xl bg-gray-50"><i data-lucide="${icon}" class="${colorClass} w-5 h-5"></i></div>
                     </div>
                     <div class="flex items-baseline gap-2">
-                        <span class="text-3xl font-black text-slate-800">${value}</span>
-                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">${suffix}</span>
+                        <span class="text-2xl font-black text-slate-800">${value}</span>
+                        <span class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">${suffix}</span>
                     </div>
-                    <p class="text-xs font-bold text-gray-500 mt-1">${label}</p>
+                    <p class="text-[11px] font-bold text-gray-500 mt-1 uppercase tracking-tight">${label}</p>
                     ${showProgress ? `
                         <div class="w-full bg-gray-100 h-1.5 rounded-full mt-4 overflow-hidden">
-                            <div class="bg-orange-500 h-full rounded-full" style="width: ${Math.min(value, 100)}%"></div>
+                            <div class="bg-orange-500 h-full rounded-full transition-all duration-1000" style="width: ${Math.min(value, 100)}%"></div>
                         </div>
                     ` : ''}
                 </div>
@@ -235,50 +310,36 @@
 
         function updateChart() {
             const ctx = document.getElementById('mainChart').getContext('2d');
-            
-            // Group data by KFF
             const grouped = {};
             filteredData.forEach(item => {
-                if (!grouped[item.kff]) grouped[item.kff] = { defined: 0, approved: 0 };
-                grouped[item.kff].defined += item.circuitDefined;
-                grouped[item.kff].approved += item.circuitApproved;
+                if (!grouped[item.kff]) grouped[item.kff] = { def: 0, app: 0 };
+                grouped[item.kff].def += item.circuitDefined;
+                grouped[item.kff].app += item.circuitApproved;
             });
 
-            const labels = Object.keys(grouped).sort((a, b) => grouped[b].defined - grouped[a].defined).slice(0, 15);
-            const definedData = labels.map(l => grouped[l].defined.toFixed(2));
-            const approvedData = labels.map(l => grouped[l].approved.toFixed(2));
+            const labels = Object.keys(grouped).sort((a, b) => grouped[b].def - grouped[a].def).slice(0, 15);
+            const defData = labels.map(l => grouped[l].def.toFixed(2));
+            const appData = labels.map(l => grouped[l].app.toFixed(2));
 
             if (myChart) myChart.destroy();
-
             myChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels: labels,
                     datasets: [
-                        {
-                            label: 'วงจร-กม. ที่กำหนด',
-                            data: definedData,
-                            backgroundColor: '#9D4EDD',
-                            borderRadius: 6
-                        },
-                        {
-                            label: 'วงจร-กม. ที่อนุมัติ',
-                            data: approvedData,
-                            backgroundColor: '#7B2CBF',
-                            borderRadius: 6
-                        }
+                        { label: 'กำหนด (กม.)', data: defData, backgroundColor: '#E9D5FF', borderRadius: 4, barThickness: 12 },
+                        { label: 'อนุมัติ (กม.)', data: appData, backgroundColor: '#7B2CBF', borderRadius: 4, barThickness: 12 }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Sarabun', weight: 'bold' } } },
-                        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { family: 'Sarabun' }, bodyFont: { family: 'Sarabun' } }
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 6, font: { family: 'Sarabun', size: 11, weight: 'bold' } } }
                     },
                     scales: {
-                        y: { border: { display: false }, grid: { color: '#F1F5F9' } },
-                        x: { border: { display: false }, grid: { display: false } }
+                        y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
                     }
                 }
             });
@@ -296,21 +357,24 @@
 
             noData.classList.add('hidden');
             tbody.innerHTML = filteredData.map(item => `
-                <tr class="hover:bg-purple-50/30 transition-colors">
-                    <td class="px-8 py-6 font-mono text-sm font-bold text-slate-700">${item.wbs}</td>
-                    <td class="px-8 py-6 text-sm text-slate-600">${item.kff}</td>
-                    <td class="px-8 py-6">
-                        <p class="text-sm text-slate-600 font-medium truncate max-w-xs" title="${item.workName}">${item.workName}</p>
+                <tr class="hover:bg-purple-50/30 transition-colors group">
+                    <td class="px-8 py-5 font-mono text-xs font-bold text-slate-500">${item.wbs}</td>
+                    <td class="px-8 py-5 text-sm text-slate-700 font-semibold">${item.kff}</td>
+                    <td class="px-8 py-5">
+                        <p class="text-sm text-slate-600 line-clamp-1 max-w-xs" title="${item.workName}">${item.workName}</p>
                     </td>
-                    <td class="px-8 py-6 text-center text-sm">${item.circuitDefined.toLocaleString()}</td>
-                    <td class="px-8 py-6 text-center text-sm font-bold text-purple-700 bg-purple-50/50">${item.circuitApproved.toLocaleString()}</td>
-                    <td class="px-8 py-6 text-center">
-                        <span class="px-3 py-1 rounded-lg text-[11px] font-bold ${item.sapStatus === '-' ? 'text-gray-400 bg-gray-100' : 'text-blue-700 bg-blue-50 border border-blue-100'}">
+                    <td class="px-8 py-5 text-center text-sm text-slate-500">${item.circuitDefined.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                    <td class="px-8 py-5 text-center text-sm font-bold text-purple-700 bg-purple-50/30">${item.circuitApproved.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                    <td class="px-8 py-5 text-center">
+                        <span class="px-3 py-1 rounded-lg text-[10px] font-bold ${item.sapStatus === '-' ? 'text-gray-400 bg-gray-100' : 'text-blue-700 bg-blue-50 border border-blue-100'}">
                             ${item.sapStatus}
                         </span>
                     </td>
-                    <td class="px-8 py-6 text-center">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase ${item.status === 'อนุมัติครบ' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                    <td class="px-8 py-5 text-center">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-tighter ${
+                            item.status === 'อนุมัติครบ' ? 'bg-emerald-100 text-emerald-700' : 
+                            (item.status === 'กำลังดำเนินการ' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')
+                        }">
                             ${item.status}
                         </span>
                     </td>
@@ -318,7 +382,6 @@
             `).join('');
         }
 
-        // Initial Load
         window.onload = fetchData;
     </script>
 </body>
