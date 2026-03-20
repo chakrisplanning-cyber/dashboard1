@@ -3,216 +3,323 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PEA Energy & Network Dashboard</title>
+    <title>PEA WBS Tracker Dashboard</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700;800&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Sarabun', sans-serif;
-            background-color: #f3f4f6;
-        }
-        .pea-purple { background-color: #6a2c91; }
-        .pea-purple-light { background-color: #8e44ad; }
-        .text-pea { color: #6a2c91; }
-        .card { @apply bg-white rounded-xl shadow-md p-6 border-t-4 border-purple-700; }
-        .accent-card { @apply bg-white rounded-xl shadow-md p-6 border-t-4 border-orange-500; }
-        .status-pill { @apply px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider; }
+        body { font-family: 'Sarabun', sans-serif; }
+        .purple-gradient { background: linear-gradient(135deg, #9D4EDD 0%, #7B2CBF 100%); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #ddd; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #ccc; }
     </style>
 </head>
-<body class="bg-gray-50">
+<body class="bg-[#F8FAFC] text-slate-800 pb-12">
 
-    <!-- Navigation Bar -->
-    <nav class="pea-purple text-white shadow-lg p-4 sticky top-0 z-50">
-        <div class="container mx-auto flex justify-between items-center">
-            <div class="flex items-center space-x-3">
-                <div class="bg-white p-1 rounded-full">
-                    <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="50" cy="50" r="45" stroke="#6a2c91" stroke-width="5"/>
-                        <path d="M30 50L45 65L70 35" stroke="#6a2c91" stroke-width="8" stroke-linecap="round"/>
-                    </svg>
+    <!-- Navigation -->
+    <nav class="bg-[#7B2CBF] text-white sticky top-0 z-50 shadow-md h-20">
+        <div class="max-w-7xl mx-auto px-4 h-full flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <div class="bg-white p-2 rounded-xl">
+                    <img src="https://www.pea.co.th/Portals/0/logo_pea.png" alt="PEA Logo" class="h-8 md:h-10">
                 </div>
-                <div class="flex flex-col">
-                    <h1 class="text-xl font-bold tracking-tight leading-none">PEA Work & Infrastructure Tracking</h1>
-                    <span class="text-[10px] opacity-80 mt-1">ระบบติดตามสถานะงานและข้อมูลวงจร-กม. รายหน่วยงาน</span>
+                <div>
+                    <h1 class="text-lg md:text-xl font-extrabold tracking-tight">PEA WBS Tracker</h1>
+                    <p class="text-[10px] md:text-xs text-purple-200">LIVE ระบบติดตามสถานะโครงการ</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-4">
-                <select id="officeFilter" class="bg-purple-800 text-white text-sm rounded-lg border-none focus:ring-2 focus:ring-purple-300 p-2 outline-none cursor-pointer">
-                    <option value="all">ทุกหน่วยงานในสังกัด</option>
-                    <option value="office1">กฟส.นครสวรรค์</option>
-                    <option value="office2">กฟส.ลาดยาว</option>
-                    <option value="office3">กฟส.ชุมแสง</option>
-                </select>
-                <span id="currentDate" class="text-sm opacity-80 hidden md:block border-l pl-4 border-purple-400"></span>
-            </div>
+            <button onclick="fetchData()" class="p-3 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/10">
+                <i data-lucide="refresh-cw" id="refresh-icon" class="w-5 h-5"></i>
+            </button>
         </div>
     </nav>
 
-    <main class="container mx-auto px-4 py-8">
-        
-        <!-- Top Metrics -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="accent-card">
-                <p class="text-gray-500 text-sm font-semibold uppercase">วงจร-กม. (Circuit-km)</p>
-                <h2 class="text-3xl font-bold text-orange-600">3,452.80</h2>
-                <p class="text-gray-400 text-[10px] mt-2">รวมสายส่งและสายจำหน่ายทุกระดับแรงดัน</p>
+    <main class="max-w-7xl mx-auto px-4 pt-8 space-y-8">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="kpi-container">
+            <!-- Cards will be injected here -->
+        </div>
+
+        <!-- Chart Section -->
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <h3 class="text-xl font-bold flex items-center gap-2 text-slate-800">
+                    <i data-lucide="bar-chart-3" class="w-6 h-6 text-[#7B2CBF]"></i>
+                    สรุปผลงานราย กฟฟ.
+                </h3>
+                <select id="kff-filter" onchange="applyFilters()" class="bg-gray-50 text-sm font-bold py-2 px-4 rounded-xl border border-gray-200 outline-none cursor-pointer">
+                    <option value="ทั้งหมด">ทั้งหมด</option>
+                </select>
             </div>
-            <div class="card">
-                <p class="text-gray-500 text-sm font-semibold uppercase">สถานะภาพรวมงาน</p>
-                <h2 class="text-3xl font-bold text-gray-800">85%</h2>
-                <div class="w-full bg-gray-200 rounded-full h-1.5 mt-3">
-                    <div class="bg-green-500 h-1.5 rounded-full" style="width: 85%"></div>
-                </div>
-                <p class="text-green-600 text-[10px] mt-2 font-bold">ดำเนินการแล้วเสร็จ 12 จาก 14 งาน</p>
-            </div>
-            <div class="card">
-                <p class="text-gray-500 text-sm font-semibold uppercase">งบประมาณเบิกจ่ายสะสม</p>
-                <h2 class="text-3xl font-bold text-pea">฿ 6.24M</h2>
-                <p class="text-gray-400 text-xs mt-2">จากงบประมาณตั้งจ่าย 14.8M</p>
-            </div>
-            <div class="card">
-                <p class="text-gray-500 text-sm font-semibold uppercase">อัตราการเพิ่มขึ้นโครงข่าย</p>
-                <h2 class="text-3xl font-bold text-blue-600">+1.2%</h2>
-                <p class="text-gray-400 text-xs mt-2">เปรียบเทียบไตรมาสที่ผ่านมา</p>
+            <div class="h-[400px] w-full relative">
+                <canvas id="mainChart"></canvas>
             </div>
         </div>
 
-        <!-- Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <!-- Task Status Chart -->
-            <div class="card">
-                <h3 class="text-lg font-bold mb-4 text-gray-700">สถานะงานแยกตามประเภทความสำคัญ</h3>
-                <canvas id="statusChart" height="200"></canvas>
-            </div>
-            <!-- Circuit-km by Office Chart -->
-            <div class="card">
-                <h3 class="text-lg font-bold mb-4 text-gray-700">ระยะทางวงจร-กม. แยกตามการไฟฟ้า (กฟส.)</h3>
-                <canvas id="officeChart" height="200"></canvas>
-            </div>
-        </div>
-
-        <!-- Detailed Table -->
-        <div class="card overflow-x-auto shadow-xl">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 space-y-4 md:space-y-0">
-                <h3 class="text-xl font-bold text-gray-800">ตารางติดตามสถานะงานและปริมาณวงจร-กม. รายหน่วยงาน</h3>
-                <div class="flex space-x-2">
-                    <button class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm border border-gray-300 transition">พิมพ์รายงาน (PDF)</button>
-                    <button class="pea-purple text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-800 transition">เพิ่มข้อมูลงาน</button>
+        <!-- Table Section -->
+        <div class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-8 border-b border-gray-50 flex flex-col md:flex-row justify-between gap-4">
+                <div class="relative flex-1 max-w-md">
+                    <input 
+                        type="text" 
+                        id="search-input"
+                        oninput="applyFilters()"
+                        placeholder="ค้นหา WBS, ชื่องาน หรือสถานะ SAP..."
+                        class="w-full pl-12 pr-4 py-3 bg-gray-50 rounded-2xl text-sm border-none focus:ring-2 focus:ring-purple-200 transition-all outline-none"
+                    >
+                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    แสดงข้อมูลรายโครงการ
                 </div>
             </div>
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">หน่วยงาน (กฟส.)</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ประเภทงาน/โครงการ</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ปริมาณวงจร-กม.</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ความก้าวหน้า</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะงาน</th>
-                    </tr>
-                </thead>
-                <tbody id="workTable" class="bg-white divide-y divide-gray-100">
-                    <!-- Dynamic Data -->
-                </tbody>
-            </table>
+            
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-gray-50/50 text-gray-400 text-[11px] uppercase tracking-wider font-bold">
+                            <th class="px-8 py-5">WBS Number</th>
+                            <th class="px-8 py-5">หน่วยงาน (กฟฟ.)</th>
+                            <th class="px-8 py-5">ชื่อโครงการ</th>
+                            <th class="px-8 py-5 text-center">วงจร-กม. ที่กำหนด</th>
+                            <th class="px-8 py-5 text-center">วงจร-กม. ที่อนุมัติ</th>
+                            <th class="px-8 py-5 text-center">สถานะ SAP</th>
+                            <th class="px-8 py-5 text-center">สถานะวงจร</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table-body" class="divide-y divide-gray-50">
+                        <!-- Table rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-data" class="hidden py-20 text-center text-gray-400 flex flex-col items-center">
+                <i data-lucide="search" class="w-12 h-12 mb-4 opacity-20"></i>
+                <p class="font-bold text-lg">ไม่พบข้อมูลที่ต้องการ</p>
+            </div>
         </div>
     </main>
 
-    <footer class="bg-white border-t border-gray-200 py-6 mt-12 text-center text-gray-500 text-sm">
-        &copy; 2024 การไฟฟ้าส่วนภูมิภาค (PEA) | แพลตฟอร์มบริหารจัดการทรัพยากรโครงข่ายไฟฟ้า
-    </footer>
-
     <script>
-        document.getElementById('currentDate').innerText = 'ข้อมูลอัปเดต: ' + new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+        // Configuration
+        const SHEET_ID = '1zZHrzbhkNAjNcCWxyIuaiEznWv07g9Gf-4ZhyziMiBo';
+        const SHEET_NAME = 'ใช้อันนี้';
+        const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
 
-        // Realistic Data based on typical PEA reports & user request
-        const workData = [
-            { office: 'กฟส.นครสวรรค์', project: 'บำรุงรักษาเชิงป้องกันระบบ 22kV', circuit: 120.5, progress: 100, status: 'Completed' },
-            { office: 'กฟส.ลาดยาว', project: 'ปรับปรุงระบบแรงต่ำเป็นสายหุ้มฉนวน', circuit: 45.8, progress: 65, status: 'In Progress' },
-            { office: 'กฟส.ชุมแสง', project: 'ติดตั้งอุปกรณ์ Recloser ใหม่', circuit: 12.0, progress: 100, status: 'Completed' },
-            { office: 'กฟส.หนองบัว', project: 'ขยายเขตระบบไฟฟ้าแรงสูง', circuit: 215.4, progress: 30, status: 'Delayed' },
-            { office: 'กฟส.พยุหะคีรี', project: 'งานก่อสร้างระบบจำหน่ายรองรับ Solar', circuit: 35.2, progress: 0, status: 'Pending' },
-            { office: 'กฟส.โกรกพระ', project: 'บำรุงรักษาหม้อแปลงรายปี', circuit: 85.0, progress: 100, status: 'Completed' },
-            { office: 'กฟส.บรรพตพิสัย', project: 'งานย้ายแนวสายส่งรองรับทางหลวง', circuit: 12.5, progress: 90, status: 'In Progress' }
-        ];
+        let allData = [];
+        let filteredData = [];
+        let myChart = null;
 
-        // Populate Table
-        const tableBody = document.getElementById('workTable');
-        const statusConfig = {
-            'Completed': 'bg-green-100 text-green-700',
-            'In Progress': 'bg-blue-100 text-blue-700',
-            'Delayed': 'bg-red-100 text-red-700',
-            'Pending': 'bg-gray-100 text-gray-600'
-        };
+        // Initialize Icons
+        lucide.createIcons();
 
-        workData.forEach(item => {
-            const row = `
-                <tr class="hover:bg-gray-50 transition text-sm">
-                    <td class="px-6 py-4 whitespace-nowrap font-bold text-gray-800 border-l-4 ${item.status === 'Completed' ? 'border-green-500' : 'border-purple-300'}">${item.office}</td>
-                    <td class="px-6 py-4 text-gray-600">${item.project}</td>
-                    <td class="px-6 py-4 font-semibold text-orange-600">${item.circuit.toFixed(1)} กม.</td>
-                    <td class="px-6 py-4">
-                        <div class="flex items-center space-x-2">
-                            <div class="w-16 bg-gray-200 rounded-full h-1.5">
-                                <div class="pea-purple h-1.5 rounded-full" style="width: ${item.progress}%"></div>
-                            </div>
-                            <span class="text-[10px] text-gray-500">${item.progress}%</span>
-                        </div>
-                    </td>
-                    <td class="px-6 py-4">
-                        <span class="status-pill ${statusConfig[item.status]}">${item.status}</span>
-                    </td>
-                </tr>
-            `;
-            tableBody.innerHTML += row;
-        });
+        // Fetch Data
+        async function fetchData() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('animate-spin');
+            
+            try {
+                const response = await fetch(CSV_URL);
+                const text = await response.text();
+                
+                // Simple CSV Parser
+                const rows = text.split('\n').map(row => {
+                    const matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+                    return matches ? matches.map(val => val.replace(/^"|"$/g, '').trim()) : [];
+                });
 
-        window.onload = function() {
-            // Task Status Chart (Pie)
-            const ctxStatus = document.getElementById('statusChart').getContext('2d');
-            new Chart(ctxStatus, {
-                type: 'pie',
-                data: {
-                    labels: ['เสร็จสิ้น', 'กำลังดำเนินการ', 'ล่าช้า', 'รอดำเนินการ'],
-                    datasets: [{
-                        data: [3, 2, 1, 1],
-                        backgroundColor: ['#10b981', '#3b82f6', '#ef4444', '#9ca3af'],
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    plugins: { 
-                        legend: { position: 'right' }
-                    }
-                }
+                if (rows.length < 2) throw new Error('No data found');
+
+                const headers = rows[0];
+                allData = rows.slice(1).map((row, idx) => {
+                    const obj = {};
+                    headers.forEach((h, i) => obj[h] = row[i]);
+                    
+                    const defined = parseFloat((obj['วงจร-กม.ที่กำหนด'] || '0').replace(/,/g, '')) || 0;
+                    const approved = parseFloat((obj['วงจร-กม.ที่อนุมัติ'] || '0').replace(/,/g, '')) || 0;
+                    
+                    return {
+                        id: idx,
+                        kff: obj['กฟฟ.'] || '',
+                        circuitDefined: defined,
+                        circuitApproved: approved,
+                        wbs: obj['หมายเลข WBS'] || obj['WBS'] || 'N/A',
+                        workName: obj['ชื่องาน'] || 'ไม่ระบุชื่อโครงการ',
+                        sapStatus: obj['SAP'] || '-',
+                        status: (approved >= defined && defined > 0) ? 'อนุมัติครบ' : 'รอดำเนินการ'
+                    };
+                }).filter(item => item.kff !== '');
+
+                populateFilter();
+                applyFilters();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                alert('ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการแชร์ของ Google Sheet');
+            } finally {
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        function populateFilter() {
+            const filter = document.getElementById('kff-filter');
+            const kffs = [...new Set(allData.map(d => d.kff))].sort();
+            
+            // Keep "ทั้งหมด" and add others
+            filter.innerHTML = '<option value="ทั้งหมด">ทั้งหมด</option>';
+            kffs.forEach(kff => {
+                const opt = document.createElement('option');
+                opt.value = kff;
+                opt.textContent = kff;
+                filter.appendChild(opt);
+            });
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const kffFilter = document.getElementById('kff-filter').value;
+
+            filteredData = allData.filter(item => {
+                const matchSearch = (item.wbs + item.kff + item.workName + item.sapStatus).toLowerCase().includes(searchTerm);
+                const matchKff = kffFilter === 'ทั้งหมด' || item.kff === kffFilter;
+                return matchSearch && matchKff;
             });
 
-            // Office Comparison Chart (Bar)
-            const ctxOffice = document.getElementById('officeChart').getContext('2d');
-            new Chart(ctxOffice, {
+            updateKPIs();
+            updateChart();
+            renderTable();
+        }
+
+        function updateKPIs() {
+            const stats = {
+                total: filteredData.length,
+                defined: filteredData.reduce((s, i) => s + i.circuitDefined, 0),
+                approved: filteredData.reduce((s, i) => s + i.circuitApproved, 0)
+            };
+            const percent = stats.defined > 0 ? ((stats.approved / stats.defined) * 100).toFixed(1) : 0;
+
+            const container = document.getElementById('kpi-container');
+            container.innerHTML = `
+                ${createStatCard('งานในระบบ', stats.total, 'รายการ', 'file-text', 'text-blue-600')}
+                ${createStatCard('วงจร-กม. ที่กำหนด', stats.defined.toLocaleString(), 'กม.', 'clock', 'text-purple-600')}
+                ${createStatCard('วงจร-กม. ที่อนุมัติ', stats.approved.toLocaleString(), 'กม.', 'check-circle-2', 'text-emerald-600')}
+                ${createStatCard('ความสำเร็จรวม', percent, '%', 'trending-up', 'text-orange-600', true)}
+            `;
+            lucide.createIcons();
+        }
+
+        function createStatCard(label, value, suffix, icon, colorClass, showProgress = false) {
+            return `
+                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-3 rounded-2xl bg-gray-50"><i data-lucide="${icon}" class="${colorClass}"></i></div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-black text-slate-800">${value}</span>
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">${suffix}</span>
+                    </div>
+                    <p class="text-xs font-bold text-gray-500 mt-1">${label}</p>
+                    ${showProgress ? `
+                        <div class="w-full bg-gray-100 h-1.5 rounded-full mt-4 overflow-hidden">
+                            <div class="bg-orange-500 h-full rounded-full" style="width: ${Math.min(value, 100)}%"></div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            
+            // Group data by KFF
+            const grouped = {};
+            filteredData.forEach(item => {
+                if (!grouped[item.kff]) grouped[item.kff] = { defined: 0, approved: 0 };
+                grouped[item.kff].defined += item.circuitDefined;
+                grouped[item.kff].approved += item.circuitApproved;
+            });
+
+            const labels = Object.keys(grouped).sort((a, b) => grouped[b].defined - grouped[a].defined).slice(0, 15);
+            const definedData = labels.map(l => grouped[l].defined.toFixed(2));
+            const approvedData = labels.map(l => grouped[l].approved.toFixed(2));
+
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: workData.map(d => d.office),
-                    datasets: [{
-                        label: 'วงจร-กม. สะสม',
-                        data: workData.map(d => d.circuit),
-                        backgroundColor: '#6a2c91',
-                        borderRadius: 5,
-                        barThickness: 20
-                    }]
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'วงจร-กม. ที่กำหนด',
+                            data: definedData,
+                            backgroundColor: '#9D4EDD',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'วงจร-กม. ที่อนุมัติ',
+                            data: approvedData,
+                            backgroundColor: '#7B2CBF',
+                            borderRadius: 6
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
-                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Sarabun', weight: 'bold' } } },
+                        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { family: 'Sarabun' }, bodyFont: { family: 'Sarabun' } }
+                    },
                     scales: {
-                        y: { beginAtZero: true, grid: { display: false } },
-                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                        y: { border: { display: false }, grid: { color: '#F1F5F9' } },
+                        x: { border: { display: false }, grid: { display: false } }
                     }
                 }
             });
-        };
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('data-table-body');
+            const noData = document.getElementById('no-data');
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '';
+                noData.classList.remove('hidden');
+                return;
+            }
+
+            noData.classList.add('hidden');
+            tbody.innerHTML = filteredData.map(item => `
+                <tr class="hover:bg-purple-50/30 transition-colors">
+                    <td class="px-8 py-6 font-mono text-sm font-bold text-slate-700">${item.wbs}</td>
+                    <td class="px-8 py-6 text-sm text-slate-600">${item.kff}</td>
+                    <td class="px-8 py-6">
+                        <p class="text-sm text-slate-600 font-medium truncate max-w-xs" title="${item.workName}">${item.workName}</p>
+                    </td>
+                    <td class="px-8 py-6 text-center text-sm">${item.circuitDefined.toLocaleString()}</td>
+                    <td class="px-8 py-6 text-center text-sm font-bold text-purple-700 bg-purple-50/50">${item.circuitApproved.toLocaleString()}</td>
+                    <td class="px-8 py-6 text-center">
+                        <span class="px-3 py-1 rounded-lg text-[11px] font-bold ${item.sapStatus === '-' ? 'text-gray-400 bg-gray-100' : 'text-blue-700 bg-blue-50 border border-blue-100'}">
+                            ${item.sapStatus}
+                        </span>
+                    </td>
+                    <td class="px-8 py-6 text-center">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase ${item.status === 'อนุมัติครบ' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                            ${item.status}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Initial Load
+        window.onload = fetchData;
     </script>
 </body>
 </html>
